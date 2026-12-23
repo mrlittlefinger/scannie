@@ -1,10 +1,12 @@
 'use strict';
 {
-  // Een code ziet er zo uit: { id, name, kind, val }
+  // Een code ziet er zo uit: { id, name, kind, val, kleur }
   // kind is 'img' (een afbeelding als data-URL) of 'ean' (een barcode van 13 cijfers).
+  // kleur is een van de KLEUREN. Oudere codes en back-ups hebben die nog niet.
 
   const el = id => document.getElementById(id);
   const OPSLAG = 'scannie-codes';
+  const KLEUREN = ['roze', 'blauw', 'geel', 'groen'];  // dezelfde namen als in index.html en style.css
   const MAX_AFBEELDING = 1200;            // langste zijde in pixels
   const MAX_BACKUP = 20 * 1024 * 1024;    // 20 MB
 
@@ -30,6 +32,17 @@
     (c.kind === 'img' ? /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(c.val)
       : c.kind === 'ean' && isEan(c.val));
 
+  // ---------- Kleuren ----------
+
+  // Zonder geldige kleur telt de plek in de lijst: roze, blauw, geel, groen en weer opnieuw.
+  const metKleur = (c, plek) => KLEUREN.includes(c.kleur) ? c : { ...c, kleur: KLEUREN[plek % KLEUREN.length] };
+
+  // De kleur die het minst voorkomt, als voorstel voor een nieuwe code.
+  const vrijeKleur = () => {
+    const aantal = k => codes.filter(c => c.kleur === k).length;
+    return KLEUREN.reduce((beste, k) => aantal(k) < aantal(beste) ? k : beste);
+  };
+
   // ---------- Bewaren ----------
 
   const laad = () => {
@@ -37,7 +50,7 @@
     try {
       ruw = localStorage.getItem(OPSLAG);
       const lijst = ruw === null ? [] : JSON.parse(ruw);
-      codes = lijst.filter(isGeldig).map(c => ({ ...c, id: String(c.id) }));
+      codes = lijst.filter(isGeldig).map((c, i) => metKleur({ ...c, id: String(c.id) }, i));
       if (codes.length === lijst.length) return;
     } catch {
       codes = [];
@@ -106,7 +119,7 @@
       const kaart = document.createElement('button');
       const naam = document.createElement('b');
       const plaatje = document.createElement('span');
-      kaart.className = 'kaart';
+      kaart.className = `kaart ${c.kleur}`;
       naam.textContent = c.name;
       plaatje.className = 'plaatje';
       plaatje.setAttribute('aria-hidden', 'true');
@@ -308,6 +321,7 @@
       el('inhoud').value = c.kind === 'img' ? '' : c.val;
       el('naam').value = c.name;
     }
+    el('formulier').elements.kleur.value = c ? c.kleur : vrijeKleur();
     toonVelden();
     el('formscherm').showModal();
     el('formscherm').scrollTop = 0;
@@ -335,7 +349,7 @@
     el('fout').textContent = fout ?? (naam ? '' : 'Geef de code een naam.');
     if (fout || !naam) return;
 
-    const code = { id: bewerkt?.id ?? crypto.randomUUID(), name: naam, kind: soort, val };
+    const code = { id: bewerkt?.id ?? crypto.randomUUID(), name: naam, kind: soort, val, kleur: el('formulier').elements.kleur.value };
     const bestaat = codes.some(c => c.id === code.id);  // kan in een ander tabblad verwijderd zijn
     const lijst = bestaat ? codes.map(c => c.id === code.id ? code : c) : [...codes, code];
     if (!bewaar(lijst)) {
@@ -379,7 +393,7 @@
   // ---------- Back-up ----------
 
   el('backup').onclick = async () => {
-    const tekst = JSON.stringify({ app: 'scannie', versie: 1, codes: codes.map(({ name, kind, val }) => ({ name, kind, val })) });
+    const tekst = JSON.stringify({ app: 'scannie', versie: 1, codes: codes.map(({ name, kind, val, kleur }) => ({ name, kind, val, kleur })) });
     const bestand = new File([tekst], 'scannie-backup.txt', { type: 'text/plain' });
     // Op een telefoon opent het deelmenu, op een computer wordt het bestand gedownload.
     if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [bestand] })) {
@@ -413,7 +427,7 @@
       for (const c of geldig) {
         if (aanwezig.has(sleutel(c))) continue;
         aanwezig.add(sleutel(c));
-        nieuw.push({ id: crypto.randomUUID(), name: c.name, kind: c.kind, val: c.val });
+        nieuw.push(metKleur({ id: crypto.randomUUID(), name: c.name, kind: c.kind, val: c.val, kleur: c.kleur }, codes.length + nieuw.length));
       }
       if (nieuw.length && !bewaar([...codes, ...nieuw])) {
         meld('Terugzetten lukt niet. De opslag is vol of geblokkeerd.');

@@ -9,6 +9,9 @@
   --op-blauw: #ffffff;
   --rood: #c4291a;
   --roze: #ffc4d8;
+  --lichtblauw: #b9c4ff;
+  --geel: #ffe08a;
+  --groen: #bfe9e4;
   --inkt: #12163a;
 }
 @media (prefers-color-scheme: dark) {
@@ -57,6 +60,12 @@ button:disabled { opacity: .5; }
 .knoppen button { flex: 1; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
 
+/* De kleuren van de kaarten, ook voor de rondjes in het formulier */
+.roze { background: var(--roze); }
+.blauw { background: var(--lichtblauw); }
+.geel { background: var(--geel); }
+.groen { background: var(--groen); }
+
 /* De lijst */
 main { max-width: 520px; margin: auto; padding: 24px 18px 96px; }
 #lijst { display: grid; gap: 12px; }
@@ -68,13 +77,9 @@ main { max-width: 520px; margin: auto; padding: 24px 18px 96px; }
   width: 100%;
   padding: 16px;
   border-radius: 24px;
-  background: var(--roze);
   color: var(--inkt);
   text-align: left;
 }
-.kaart:nth-child(4n+2) { background: #b9c4ff; }
-.kaart:nth-child(4n+3) { background: #ffe08a; }
-.kaart:nth-child(4n) { background: #bfe9e4; }
 .kaart b { font-size: 22px; line-height: 1.1; font-weight: 800; overflow-wrap: anywhere; }
 .plaatje { height: 104px; padding: 10px; border-radius: 14px; background: #fff; }
 .plaatje svg, .plaatje img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -118,7 +123,9 @@ dialog[open] { animation: omhoog .2s ease-out; }
 #cijfers { font-size: 18px; }
 
 /* Het formulier */
-form label { display: block; margin: 14px 0 4px; font-weight: 600; }
+form label, legend { display: block; margin: 14px 0 4px; padding: 0; font-weight: 600; }
+legend { margin-top: 0; }
+fieldset { margin: 14px 0 0; padding: 0; border: 0; }
 form input, form select {
   display: block;
   width: 100%;
@@ -141,6 +148,27 @@ form input[type=file]::file-selector-button {
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
+}
+.kleuren { display: flex; gap: 12px; }
+.kleuren input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+/* Het vinkje in het gekozen rondje */
+.kleuren input:checked::before {
+  content: '';
+  width: 10px;
+  height: 18px;
+  margin-top: -5px;
+  border: solid var(--inkt);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
 }
 #uitsnede { margin-top: 10px; }
 #voorbeeld { display: block; max-width: 100%; max-height: 42vh; margin: 8px auto; border-radius: 6px; touch-action: none; cursor: crosshair; }

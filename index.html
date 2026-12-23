@@ -82,6 +82,16 @@
       <label for="naam">Naam</label>
       <input id="naam" maxlength="40" placeholder="Bijvoorbeeld Sportpoortje">
 
+      <fieldset>
+        <legend>Kleur</legend>
+        <div class="kleuren">
+          <input type="radio" name="kleur" value="roze" class="roze" aria-label="Roze">
+          <input type="radio" name="kleur" value="blauw" class="blauw" aria-label="Blauw">
+          <input type="radio" name="kleur" value="geel" class="geel" aria-label="Geel">
+          <input type="radio" name="kleur" value="groen" class="groen" aria-label="Groen">
+        </div>
+      </fieldset>
+
       <p id="fout" role="alert"></p>
       <div class="knoppen">
         <button type="button" id="verwijderen">Verwijderen</button>
