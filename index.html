@@ -42,27 +42,34 @@
 
   <!-- Scherm 2: een code groot in beeld, altijd op wit zodat scanners hem kunnen lezen -->
   <dialog id="codescherm" aria-labelledby="codenaam">
-    <div class="knoppen">
-      <button id="sluiten">Sluiten</button>
-      <button id="bewerken">Bewerken</button>
-    </div>
-    <h2 id="codenaam"></h2>
+    <header>
+      <h2 id="codenaam"></h2>
+      <button id="sluiten" class="rond" aria-label="Sluiten">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      </button>
+    </header>
     <div id="groot"></div>
     <p id="cijfers"></p>
+    <button id="bewerken">Bewerken</button>
   </dialog>
 
   <!-- Scherm 3: toevoegen of bewerken -->
   <dialog id="formscherm" aria-labelledby="formtitel">
     <header>
       <h2 id="formtitel"></h2>
-      <button id="annuleren">Annuleren</button>
+      <button id="annuleren" class="rond" aria-label="Annuleren">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      </button>
     </header>
     <form id="formulier" autocomplete="off" novalidate>
       <label for="soort">Soort</label>
-      <select id="soort">
-        <option value="img">Afbeelding uit je galerij</option>
-        <option value="ean">Barcode van 13 cijfers</option>
-      </select>
+      <div class="keuzelijst">
+        <select id="soort">
+          <option value="img">Afbeelding uit je galerij</option>
+          <option value="ean">Barcode van 13 cijfers</option>
+        </select>
+        <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
 
       <div id="afbeeldingveld">
         <label for="bestand">Afbeelding</label>

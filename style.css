@@ -115,12 +115,19 @@ dialog {
 dialog[open] { animation: omhoog .2s ease-out; }
 @keyframes omhoog { from { transform: translateY(24px); opacity: 0; } }
 
-#codescherm { background: #fff; color: #111; text-align: center; }
+/* Dit scherm is altijd wit, dus ook de knoppen houden hier de lichte kleuren */
+#codescherm {
+  --zacht: #eceefc;
+  --blauw: #2743e6;
+  --op-blauw: #ffffff;
+  background: #fff;
+  color: var(--inkt);
+}
 #codescherm[open] { display: flex; flex-direction: column; gap: 16px; }
-#codescherm button { background: #eceefc; color: var(--inkt); }
+#codescherm header { margin: 0; }
 #groot { flex: 1; min-height: 180px; }
 #groot svg, #groot img { display: block; width: 100%; height: 100%; object-fit: contain; }
-#cijfers { font-size: 18px; }
+#cijfers { font-size: 18px; text-align: center; }
 
 /* Het formulier */
 form label, legend { display: block; margin: 14px 0 4px; padding: 0; font-weight: 600; }
@@ -149,6 +156,10 @@ form input[type=file]::file-selector-button {
   font-weight: 600;
   cursor: pointer;
 }
+form ::placeholder { color: var(--gedempt); opacity: 1; }
+.keuzelijst { position: relative; }
+.keuzelijst select { appearance: none; padding-right: 44px; cursor: pointer; }
+.keuzelijst svg { position: absolute; top: 16px; right: 16px; pointer-events: none; }
 .kleuren { display: flex; gap: 12px; }
 .kleuren input {
   appearance: none;
