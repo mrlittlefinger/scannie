@@ -1,3 +1,4 @@
+// scannie-versie: 2
 'use strict';
 {
   // Een code ziet er zo uit: { id, name, kind, val, kleur }
@@ -5,6 +6,30 @@
   // kleur is een van de KLEUREN. Oudere codes en back-ups hebben die nog niet.
 
   const el = id => document.getElementById(id);
+
+  // ---------- Bijwerken ----------
+
+  // Dit staat vooraan, zodat het ook werkt als er verderop iets misgaat.
+  // sw.js geeft een seintje als er een nieuwe versie klaarstaat. Staat er een code of formulier open,
+  // of kun je nog iets terugzetten, dan wacht het herladen tot je daarmee klaar bent.
+  let nieuweVersie = false;
+  const herlaadAlsHetKan = () => {
+    if (nieuweVersie && !document.querySelector('dialog[open]') && el('balk').hidden) location.reload();
+  };
+  navigator.serviceWorker?.addEventListener('message', e => {
+    if (e.data !== 'bijgewerkt') return;
+    nieuweVersie = true;
+    herlaadAlsHetKan();
+  });
+  document.addEventListener('close', herlaadAlsHetKan, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    herlaadAlsHetKan();
+    navigator.serviceWorker?.controller?.postMessage('controleer');
+  });
+
+  // ---------- Instellingen ----------
+
   const OPSLAG = 'scannie-codes';
   const KLEUREN = ['roze', 'blauw', 'geel', 'groen'];  // dezelfde namen als in index.html en style.css
   const MAX_AFBEELDING = 1200;            // langste zijde in pixels
@@ -381,7 +406,7 @@
     el('balktekst').textContent = `${code.name} verwijderd`;
     el('balk').hidden = false;
     clearTimeout(balkTimer);
-    balkTimer = setTimeout(() => { el('balk').hidden = true; }, 8000);
+    balkTimer = setTimeout(() => { el('balk').hidden = true; herlaadAlsHetKan(); }, 8000);
   };
 
   el('herstel').onclick = () => {
