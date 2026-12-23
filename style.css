@@ -6,13 +6,13 @@
   --zacht: #25294a;
   --gedempt: #b3b8dc;
   --blauw: #9aa8ff;
-  --op-blauw: #10143a;
   --rood: #ff9b8c;
   --roze: #ffc4d8;
   --lichtblauw: #b9c4ff;
   --geel: #ffe08a;
   --groen: #bfe9e4;
-  --inkt: #12163a;
+  --inkt: #12163a;    /* tekst op een gekleurd vlak */
+  --kader: #e0457b;   /* staat ook in app.js, voor het bijsnijden */
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -38,9 +38,9 @@ button {
   cursor: pointer;
 }
 button:disabled { opacity: .5; }
-:focus-visible { outline: 3px solid #e0457b; outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--kader); outline-offset: 2px; }
 
-.hoofd, .rond { background: var(--blauw); color: var(--op-blauw); }
+.hoofd, .rond { background: var(--blauw); color: var(--inkt); }
 .rond { width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; flex: none; }
 .tekst { background: none; color: var(--gedempt); font-size: 14px; font-weight: 400; text-decoration: underline; }
 .klein { font-size: 14px; color: var(--gedempt); }
@@ -112,9 +112,9 @@ dialog[open] { animation: omhoog .2s ease-out; }
 #cijfers { font-size: 18px; text-align: center; }
 
 /* Het formulier */
-form label, legend { display: block; margin: 14px 0 4px; padding: 0; font-weight: 600; }
-legend { margin-top: 0; }
+form label { display: block; margin: 14px 0 4px; font-weight: 600; }
 fieldset { margin: 14px 0 0; padding: 0; border: 0; }
+legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
 form input, form select {
   display: block;
   width: 100%;
@@ -124,7 +124,7 @@ form input, form select {
   border-radius: 14px;
   background: var(--zacht);
 }
-form input[type=file] { padding: 0; border-radius: 14px; background: none; color: var(--gedempt); font-size: 14px; }
+form input[type=file] { padding: 0; background: none; color: var(--gedempt); font-size: 14px; }
 form input[type=file]::file-selector-button {
   height: 48px;
   margin: 0 12px 0 0;
