@@ -44,7 +44,7 @@ button:disabled { opacity: .5; }
 .rond { width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; flex: none; }
 .tekst { background: none; color: var(--gedempt); font-size: 14px; font-weight: 400; text-decoration: underline; }
 .klein { font-size: 14px; color: var(--gedempt); }
-.tip { margin-bottom: 14px; padding: 12px 16px; border-radius: 16px; background: var(--zacht); }
+.tip { margin-bottom: 14px; padding: 16px; border-radius: 24px; background: var(--zacht); }
 .knoppen { display: flex; gap: 8px; }
 .knoppen button { flex: 1; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
@@ -57,7 +57,7 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 
 /* De lijst */
 main { max-width: 520px; margin: auto; padding: 24px 18px 96px; }
-#lijst { display: grid; gap: 12px; }
+#lijst { display: grid; gap: 14px; }
 .kaart {
   display: grid;
   grid-template-columns: 1fr 104px;

@@ -174,7 +174,10 @@
     if (!kaart.isConnected) { druk = null; return; }  // de lijst is in een ander tabblad veranderd
     if (y < 80) scrollBy(0, -8);
     if (y > innerHeight - 80) scrollBy(0, 8);
-    const boven = y + scrollY - greep;
+    // De kaart blijft binnen de lijst, zodat hij niet over de tekst erboven of eronder schuift.
+    const lijst = el('lijst');
+    const laagste = lijst.offsetTop + lijst.offsetHeight - kaart.offsetHeight;
+    const boven = Math.min(laagste, Math.max(lijst.offsetTop, y + scrollY - greep));
     const midden = k => k.offsetTop + k.offsetHeight / 2;
     // De buren wisselen van plek. De kaart zelf blijft staan, anders laat de browser de vinger los.
     while (kaart.previousElementSibling && boven < midden(kaart.previousElementSibling)) kaart.after(kaart.previousElementSibling);
