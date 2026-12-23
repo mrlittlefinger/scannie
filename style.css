@@ -1,29 +1,18 @@
-/* Kleuren */
+/* Kleuren. De app is altijd donker, ook als de telefoon op licht staat. */
 :root {
-  color-scheme: light dark;
-  --vlak: #ffffff;
-  --tekst: #12163a;
-  --zacht: #eceefc;
-  --gedempt: #555b80;
-  --blauw: #2743e6;
-  --op-blauw: #ffffff;
-  --rood: #c4291a;
+  color-scheme: dark;
+  --vlak: #14162b;
+  --tekst: #f1f2ff;
+  --zacht: #25294a;
+  --gedempt: #b3b8dc;
+  --blauw: #9aa8ff;
+  --op-blauw: #10143a;
+  --rood: #ff9b8c;
   --roze: #ffc4d8;
   --lichtblauw: #b9c4ff;
   --geel: #ffe08a;
   --groen: #bfe9e4;
   --inkt: #12163a;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --vlak: #14162b;
-    --tekst: #f1f2ff;
-    --zacht: #25294a;
-    --gedempt: #b3b8dc;
-    --blauw: #9aa8ff;
-    --op-blauw: #10143a;
-    --rood: #ff9b8c;
-  }
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -115,17 +104,10 @@ dialog {
 dialog[open] { animation: omhoog .2s ease-out; }
 @keyframes omhoog { from { transform: translateY(24px); opacity: 0; } }
 
-/* Dit scherm is altijd wit, dus ook de knoppen houden hier de lichte kleuren */
-#codescherm {
-  --zacht: #eceefc;
-  --blauw: #2743e6;
-  --op-blauw: #ffffff;
-  background: #fff;
-  color: var(--inkt);
-}
 #codescherm[open] { display: flex; flex-direction: column; gap: 16px; }
 #codescherm header { margin: 0; }
-#groot { flex: 1; min-height: 180px; }
+/* Wit met een ruime rand, anders kunnen scanners de code niet lezen */
+#groot { flex: 1; min-height: 180px; padding: 16px; border-radius: 24px; background: #fff; }
 #groot svg, #groot img { display: block; width: 100%; height: 100%; object-fit: contain; }
 #cijfers { font-size: 18px; text-align: center; }
 

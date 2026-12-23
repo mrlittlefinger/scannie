@@ -8,11 +8,12 @@ Houd de CSS en de vormgeving zo veel mogelijk gelijk. Iets nieuws moet eruitzien
 - Gebruik de kleuren uit `:root` in `style.css`, zoals `var(--zacht)` en `var(--blauw)`. Voeg geen nieuwe losse kleuren toe.
 - Houd het lettertype, de ronde hoeken (14px voor knoppen en velden) en de knophoogte (minstens 44px) gelijk.
 - Geef ook standaardonderdelen van de browser de stijl van de app, zoals de knop om een bestand te kiezen.
-- Codes staan altijd op een witte achtergrond, ook in de donkere modus. Anders kunnen scanners ze niet lezen.
+- De app is altijd donker, ook als de telefoon op licht staat. Er is geen lichte modus.
+- De code zelf staat altijd in een wit vlak met een ruime witte rand. Anders kunnen scanners hem niet lezen.
 - Zet alle vormgeving in `style.css`. Stijlen in de HTML en externe lettertypen worden geblokkeerd door de beveiligingsregel in `index.html`.
 - Verander de bestaande stijl alleen als daarom wordt gevraagd.
 
-Bekijk een wijziging altijd op telefoonbreedte, in de lichte en de donkere modus.
+Bekijk een wijziging altijd op telefoonbreedte.
 
 ## Techniek en veiligheid
 
