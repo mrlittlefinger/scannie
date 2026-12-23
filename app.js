@@ -1,0 +1,441 @@
+'use strict';
+{
+  // Een code ziet er zo uit: { id, name, kind, val }
+  // kind is 'img' (een afbeelding als data-URL) of 'ean' (een barcode van 13 cijfers).
+
+  const el = id => document.getElementById(id);
+  const OPSLAG = 'scannie-codes';
+  const MAX_AFBEELDING = 1200;            // langste zijde in pixels
+  const MAX_BACKUP = 20 * 1024 * 1024;    // 20 MB
+
+  let codes = [];
+  let open = null;        // de code die groot in beeld staat
+  let bewerkt = null;     // de code in het formulier, of null bij een nieuwe
+  let verwijderd = null;  // { plek, code } zolang terugzetten kan
+  let balkTimer;
+
+  // ---------- Controleren ----------
+
+  // Het laatste cijfer van een EAN-13 wordt uit de eerste 12 berekend.
+  const controlecijfer = twaalf => {
+    const som = [...twaalf].reduce((t, c, i) => t + Number(c) * (i % 2 ? 3 : 1), 0);
+    return String((10 - som % 10) % 10);
+  };
+  const isEan = v => /^\d{13}$/.test(v) && controlecijfer(v.slice(0, 12)) === v[12];
+
+  const isGeldig = c =>
+    c !== null && typeof c === 'object' &&
+    typeof c.name === 'string' && c.name.trim() !== '' && c.name.length <= 40 &&
+    typeof c.val === 'string' &&
+    (c.kind === 'img' ? /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(c.val)
+      : c.kind === 'ean' && isEan(c.val));
+
+  // ---------- Bewaren ----------
+
+  const laad = () => {
+    let ruw = null;
+    try {
+      ruw = localStorage.getItem(OPSLAG);
+      const lijst = ruw === null ? [] : JSON.parse(ruw);
+      codes = lijst.filter(isGeldig).map(c => ({ ...c, id: String(c.id) }));
+      if (codes.length === lijst.length) return;
+    } catch {
+      codes = [];
+    }
+    // Er klopt iets niet. Bewaar het origineel apart, zodat het niet wordt overschreven.
+    try { if (ruw) localStorage.setItem(OPSLAG + '-beschadigd', ruw); } catch { /* niets aan te doen */ }
+    meld(ruw === null
+      ? 'De browser blokkeert de opslag. Codes kunnen niet worden bewaard.'
+      : 'Niet alle codes konden worden gelezen. Zet je back-up terug of voeg ze opnieuw toe.');
+  };
+
+  // Bewaart de nieuwe lijst. Lukt dat niet, dan blijft de oude lijst staan.
+  const bewaar = nieuweLijst => {
+    try {
+      localStorage.setItem(OPSLAG, JSON.stringify(nieuweLijst));
+    } catch {
+      return false;
+    }
+    codes = nieuweLijst;
+    tekenLijst();
+    return true;
+  };
+
+  // ---------- Codes tekenen ----------
+
+  const tekenBarcode = v => {
+    const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
+    const patroon = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'][v[0]];
+    const R = c => L[c].replace(/./g, bit => 1 - bit);
+    const G = c => [...R(c)].reverse().join('');
+    const links = [...v.slice(1, 7)].map((c, i) => patroon[i] === 'L' ? L[c] : G(c)).join('');
+    const rechts = [...v.slice(7)].map(R).join('');
+    const strepen = '101' + links + '01010' + rechts + '101';
+    // 11 lege stroken links en 7 rechts: die witte rand hebben scanners nodig.
+    const pad = [...strepen].map((bit, i) => bit === '1' ? `M${i + 11} 0h1v56h-1z` : '').join('');
+    const ruimte = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ruimte, 'svg');
+    svg.setAttribute('viewBox', '0 0 113 56');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Barcode');
+    const strepenpad = document.createElementNS(ruimte, 'path');
+    strepenpad.setAttribute('d', pad);
+    svg.append(strepenpad);
+    return svg;
+  };
+
+  const tekenCode = c => {
+    if (c.kind === 'ean') return tekenBarcode(c.val);
+    const img = new Image();
+    img.src = c.val;
+    img.alt = 'Afbeelding van de code';
+    return img;
+  };
+
+  // ---------- Lijst ----------
+
+  const meld = tekst => {
+    el('melding').textContent = tekst;
+    el('melding').hidden = !tekst;
+    if (tekst) scrollTo(0, 0);
+  };
+
+  const tekenLijst = () => {
+    el('lijst').replaceChildren(...codes.map(c => {
+      const kaart = document.createElement('button');
+      const naam = document.createElement('b');
+      const plaatje = document.createElement('span');
+      kaart.className = 'kaart';
+      naam.textContent = c.name;
+      plaatje.className = 'plaatje';
+      plaatje.setAttribute('aria-hidden', 'true');
+      plaatje.append(tekenCode(c));
+      kaart.append(naam, plaatje);
+      kaart.onclick = () => toonCode(c);
+      return kaart;
+    }));
+    if (!codes.length) {
+      const leeg = document.createElement('p');
+      leeg.textContent = 'Nog geen codes. Tik op de plus om er een toe te voegen.';
+      el('lijst').append(leeg);
+    }
+    el('backup').hidden = !codes.length;
+  };
+
+  // ---------- Code groot in beeld ----------
+
+  let schermslot = null;
+  const houdSchermAan = async () => {
+    try {
+      const slot = await navigator.wakeLock.request('screen');
+      schermslot?.release();
+      schermslot = slot;
+      if (!el('codescherm').open) laatSchermLos();
+    } catch { /* niet elke telefoon kan dit */ }
+  };
+  const laatSchermLos = () => { schermslot?.release(); schermslot = null; };
+
+  const toonCode = c => {
+    open = c;
+    el('codenaam').textContent = c.name;
+    el('groot').replaceChildren(tekenCode(c));
+    el('cijfers').textContent = c.kind === 'ean' ? c.val : '';
+    if (!el('codescherm').open) el('codescherm').showModal();
+    houdSchermAan();
+  };
+
+  el('sluiten').onclick = () => el('codescherm').close();
+  el('codescherm').onclose = laatSchermLos;
+  el('bewerken').onclick = () => openFormulier(open);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && el('codescherm').open) houdSchermAan();
+  });
+
+  // ---------- Afbeelding kiezen en bijsnijden ----------
+
+  let bron = null;      // de gekozen afbeelding
+  let kader = null;     // het gekozen stuk { x, y, b, h } in pixels van de bron
+  let keuze = 0;        // telt mee, zodat een trage eerdere keuze een latere niet overschrijft
+  let sleepStart = null;
+
+  const tekenVoorbeeld = () => {
+    const doek = el('voorbeeld');
+    const pen = doek.getContext('2d');
+    pen.fillStyle = '#fff';
+    pen.fillRect(0, 0, doek.width, doek.height);
+    pen.drawImage(bron, 0, 0, doek.width, doek.height);
+    if (kader) {
+      const s = doek.width / bron.naturalWidth;
+      const [x, y, b, h] = [kader.x * s, kader.y * s, kader.b * s, kader.h * s];
+      pen.fillStyle = '#12163ab0';
+      pen.beginPath();
+      pen.rect(0, 0, doek.width, doek.height);
+      pen.rect(x, y, b, h);
+      pen.fill('evenodd');
+      pen.strokeStyle = '#e0457b';
+      pen.lineWidth = Math.max(3, doek.width / 150);
+      pen.strokeRect(x, y, b, h);
+    }
+    el('heleafbeelding').hidden = !kader;
+  };
+
+  const wisAfbeelding = () => {
+    keuze++;
+    bron = kader = sleepStart = null;
+    el('bestand').value = '';
+    el('uitsnede').hidden = true;
+    el('bewaren').disabled = false;
+  };
+
+  // Chrome op Android kan codes in een afbeelding zelf vinden. Andere browsers slaan dit over.
+  const zoekCode = async img => {
+    try {
+      const gevonden = await new BarcodeDetector().detect(img);
+      if (gevonden.length !== 1) return null;
+      const r = gevonden[0].boundingBox;
+      const rand = Math.max(r.width, r.height) * 0.04;
+      const x = Math.max(0, r.x - rand);
+      const y = Math.max(0, r.y - rand);
+      const b = Math.min(img.naturalWidth, r.x + r.width + rand) - x;
+      const h = Math.min(img.naturalHeight, r.y + r.height + rand) - y;
+      return b > 10 && h > 10 ? { x, y, b, h } : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const leesAlsUrl = bestand => new Promise((klaar, mis) => {
+    const lezer = new FileReader();
+    lezer.onload = () => klaar(lezer.result);
+    lezer.onerror = mis;
+    lezer.readAsDataURL(bestand);
+  });
+
+  el('bestand').onchange = async () => {
+    const bestand = el('bestand').files[0];
+    if (!bestand) return;
+    const dezeKeuze = ++keuze;
+    bron = kader = null;
+    el('uitsnede').hidden = true;
+    el('fout').textContent = '';
+    el('bewaren').disabled = true;
+    try {
+      const img = new Image();
+      img.src = await leesAlsUrl(bestand);
+      await img.decode();
+      if (!img.naturalWidth) throw new Error('leeg');
+      const gevonden = await zoekCode(img);
+      if (dezeKeuze !== keuze) return;
+      bron = img;
+      kader = gevonden;
+      const s = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
+      el('voorbeeld').width = Math.max(1, Math.round(img.naturalWidth * s));
+      el('voorbeeld').height = Math.max(1, Math.round(img.naturalHeight * s));
+      el('uitsnede').hidden = false;
+      el('uitsnedetip').textContent = gevonden
+        ? 'Code gevonden. Klopt het kader niet? Sleep er zelf een om de code.'
+        : 'Sleep een kader om de code, met een klein wit randje eromheen.';
+      tekenVoorbeeld();
+    } catch {
+      if (dezeKeuze === keuze) el('fout').textContent = 'Deze afbeelding kan niet worden geopend. Maak er een schermafbeelding van en kies die.';
+    } finally {
+      if (dezeKeuze === keuze) el('bewaren').disabled = false;
+    }
+  };
+
+  const plekInBron = e => {
+    const r = el('voorbeeld').getBoundingClientRect();
+    const binnen = v => Math.min(1, Math.max(0, v));
+    return {
+      x: binnen((e.clientX - r.left) / r.width) * bron.naturalWidth,
+      y: binnen((e.clientY - r.top) / r.height) * bron.naturalHeight,
+    };
+  };
+  el('voorbeeld').onpointerdown = e => {
+    el('voorbeeld').setPointerCapture(e.pointerId);
+    sleepStart = plekInBron(e);
+  };
+  el('voorbeeld').onpointermove = e => {
+    if (!sleepStart) return;
+    const p = plekInBron(e);
+    const nieuw = {
+      x: Math.min(p.x, sleepStart.x), y: Math.min(p.y, sleepStart.y),
+      b: Math.abs(p.x - sleepStart.x), h: Math.abs(p.y - sleepStart.y),
+    };
+    // Een tik of een heel klein sleepje telt niet mee.
+    if (nieuw.b < bron.naturalWidth * 0.04 || nieuw.h < bron.naturalHeight * 0.02) return;
+    kader = nieuw;
+    tekenVoorbeeld();
+  };
+  el('voorbeeld').onpointerup = el('voorbeeld').onpointercancel = () => { sleepStart = null; };
+  el('heleafbeelding').onclick = () => { kader = null; tekenVoorbeeld(); };
+
+  // Maakt een nieuwe afbeelding van alleen het gekozen stuk, met een witte rand.
+  const maakAfbeelding = () => {
+    const k = kader ?? { x: 0, y: 0, b: bron.naturalWidth, h: bron.naturalHeight };
+    const s = Math.min(1, MAX_AFBEELDING / Math.max(k.b, k.h));
+    const breed = Math.max(1, Math.round(k.b * s));
+    const hoog = Math.max(1, Math.round(k.h * s));
+    const rand = kader ? Math.round(Math.max(breed, hoog) * 0.06) : 0;
+    const doek = document.createElement('canvas');
+    doek.width = breed + 2 * rand;
+    doek.height = hoog + 2 * rand;
+    const pen = doek.getContext('2d');
+    pen.fillStyle = '#fff';
+    pen.fillRect(0, 0, doek.width, doek.height);
+    pen.drawImage(bron, k.x, k.y, k.b, k.h, rand, rand, breed, hoog);
+    return doek.toDataURL('image/jpeg', 0.92);
+  };
+
+  // ---------- Formulier ----------
+
+  const toonVelden = () => {
+    const soort = el('soort').value;
+    el('afbeeldingveld').hidden = soort !== 'img';
+    el('inhoudveld').hidden = soort === 'img';
+    el('fout').textContent = '';
+  };
+
+  const openFormulier = c => {
+    bewerkt = c;
+    el('formulier').reset();
+    wisAfbeelding();
+    el('formtitel').textContent = c ? 'Code bewerken' : 'Code toevoegen';
+    el('verwijderen').hidden = !c;
+    if (c) {
+      el('soort').value = c.kind;
+      el('inhoud').value = c.kind === 'img' ? '' : c.val;
+      el('naam').value = c.name;
+    }
+    toonVelden();
+    el('formscherm').showModal();
+    el('formscherm').scrollTop = 0;
+  };
+
+  // Geeft { val } terug, of { fout } met wat de gebruiker moet doen.
+  const leesInvoer = soort => {
+    if (soort === 'img') {
+      if (bron) return { val: maakAfbeelding() };
+      if (bewerkt?.kind === 'img') return { val: bewerkt.val };
+      return { fout: 'Kies een afbeelding.' };
+    }
+    const v = el('inhoud').value.replace(/[\s-]/g, '');
+    if (!/^\d{13}$/.test(v)) return { fout: 'Vul alle 13 cijfers in. Heeft je code er meer of minder, kies dan een afbeelding.' };
+    if (!isEan(v)) return { fout: 'Deze cijfers kloppen niet. Kijk ze nog eens na.' };
+    return { val: v };
+  };
+
+  el('formulier').onsubmit = e => {
+    e.preventDefault();
+    if (el('bewaren').disabled) return;
+    const soort = el('soort').value;
+    const naam = el('naam').value.trim();
+    const { val, fout } = leesInvoer(soort);
+    el('fout').textContent = fout ?? (naam ? '' : 'Geef de code een naam.');
+    if (fout || !naam) return;
+
+    const code = { id: bewerkt?.id ?? crypto.randomUUID(), name: naam, kind: soort, val };
+    const bestaat = codes.some(c => c.id === code.id);  // kan in een ander tabblad verwijderd zijn
+    const lijst = bestaat ? codes.map(c => c.id === code.id ? code : c) : [...codes, code];
+    if (!bewaar(lijst)) {
+      el('fout').textContent = 'Bewaren lukt niet. De opslag is vol of geblokkeerd.';
+      return;
+    }
+    navigator.storage?.persist?.().catch(() => {});  // vraagt de browser de codes niet op te ruimen
+    el('formscherm').close();
+    toonCode(code);
+  };
+
+  el('soort').onchange = toonVelden;
+  el('toevoegen').onclick = () => openFormulier(null);
+  el('annuleren').onclick = () => el('formscherm').close();
+  el('formscherm').onclose = wisAfbeelding;
+
+  // ---------- Verwijderen en terugzetten ----------
+
+  el('verwijderen').onclick = () => {
+    const plek = codes.findIndex(c => c.id === bewerkt.id);
+    const code = codes[plek];
+    if (!code || !bewaar(codes.filter(c => c !== code))) {
+      el('fout').textContent = 'Verwijderen lukt niet.';
+      return;
+    }
+    verwijderd = { plek, code };
+    el('formscherm').close();
+    el('codescherm').close();
+    el('balktekst').textContent = `${code.name} verwijderd`;
+    el('balk').hidden = false;
+    clearTimeout(balkTimer);
+    balkTimer = setTimeout(() => { el('balk').hidden = true; }, 8000);
+  };
+
+  el('herstel').onclick = () => {
+    clearTimeout(balkTimer);
+    el('balk').hidden = true;
+    if (!bewaar([...codes.slice(0, verwijderd.plek), verwijderd.code, ...codes.slice(verwijderd.plek)])) meld('Terugzetten lukt niet. De opslag is vol of geblokkeerd.');
+  };
+
+  // ---------- Back-up ----------
+
+  el('backup').onclick = async () => {
+    const tekst = JSON.stringify({ app: 'scannie', versie: 1, codes: codes.map(({ name, kind, val }) => ({ name, kind, val })) });
+    const bestand = new File([tekst], 'scannie-backup.txt', { type: 'text/plain' });
+    // Op een telefoon opent het deelmenu, op een computer wordt het bestand gedownload.
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [bestand] })) {
+      try {
+        await navigator.share({ files: [bestand] });
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+      }
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(bestand);
+    link.download = bestand.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    meld('Back-up gemaakt. Bewaar het bestand op een veilige plek, want iedereen kan de codes erin lezen.');
+  };
+
+  el('terugzetten').onclick = () => el('backupbestand').click();
+  el('backupbestand').onchange = async () => {
+    const bestand = el('backupbestand').files[0];
+    if (!bestand) return;
+    try {
+      if (bestand.size > MAX_BACKUP) throw new Error('te groot');
+      const inhoud = JSON.parse(await bestand.text());
+      if (inhoud?.app !== 'scannie' || !Array.isArray(inhoud.codes)) throw new Error('geen back-up');
+      const geldig = inhoud.codes.filter(isGeldig);
+      const sleutel = c => JSON.stringify([c.name, c.kind, c.val]);
+      const aanwezig = new Set(codes.map(sleutel));
+      const nieuw = [];
+      for (const c of geldig) {
+        if (aanwezig.has(sleutel(c))) continue;
+        aanwezig.add(sleutel(c));
+        nieuw.push({ id: crypto.randomUUID(), name: c.name, kind: c.kind, val: c.val });
+      }
+      if (nieuw.length && !bewaar([...codes, ...nieuw])) {
+        meld('Terugzetten lukt niet. De opslag is vol of geblokkeerd.');
+      } else {
+        const overgeslagen = inhoud.codes.length - geldig.length;
+        meld(`${nieuw.length} ${nieuw.length === 1 ? 'code' : 'codes'} toegevoegd.` + (overgeslagen ? ` ${overgeslagen} onleesbaar en overgeslagen.` : ''));
+      }
+    } catch {
+      meld('Dit is geen geldige back-up van Scannie.');
+    }
+    el('backupbestand').value = '';
+  };
+
+  // ---------- Starten ----------
+
+  // Staat de app ook in een ander tabblad open, neem dan de wijzigingen daarvan over.
+  addEventListener('storage', e => { if (e.key === OPSLAG) { laad(); tekenLijst(); } });
+
+  const geinstalleerd = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  el('installeertip').hidden = geinstalleerd || !matchMedia('(pointer: coarse)').matches;
+
+  laad();
+  tekenLijst();
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+}

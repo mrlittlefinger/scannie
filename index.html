@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Alleen eigen bestanden mogen laden en de pagina mag geen enkele verbinding maken. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+  <title>Scannie</title>
+  <meta name="description" content="Bewaar barcodes en QR-codes op je eigen telefoon.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14162b" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Scherm 1: de lijst -->
+  <main>
+    <header>
+      <h1>Mijn codes</h1>
+      <button id="toevoegen" class="rond" aria-label="Code toevoegen">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M2 10h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <p id="installeertip" class="tip" hidden>Zet Scannie eerst op je beginscherm en open hem daar. Voeg daarna pas je codes toe, anders kun je ze kwijtraken.</p>
+    <p id="melding" class="tip" role="status" hidden></p>
+    <div id="lijst"></div>
+    <footer>
+      <button id="backup" class="tekst">Back-up maken</button>
+      <button id="terugzetten" class="tekst">Back-up terugzetten</button>
+      <input id="backupbestand" type="file" accept=".txt,text/plain" aria-label="Back-upbestand" hidden>
+    </footer>
+  </main>
+
+  <div id="balk" role="status" hidden>
+    <span id="balktekst"></span>
+    <button id="herstel">Zet terug</button>
+  </div>
+
+  <!-- Scherm 2: een code groot in beeld, altijd op wit zodat scanners hem kunnen lezen -->
+  <dialog id="codescherm" aria-labelledby="codenaam">
+    <div class="knoppen">
+      <button id="sluiten">Sluiten</button>
+      <button id="bewerken">Bewerken</button>
+    </div>
+    <h2 id="codenaam"></h2>
+    <div id="groot"></div>
+    <p id="cijfers"></p>
+  </dialog>
+
+  <!-- Scherm 3: toevoegen of bewerken -->
+  <dialog id="formscherm" aria-labelledby="formtitel">
+    <header>
+      <h2 id="formtitel"></h2>
+      <button id="annuleren">Annuleren</button>
+    </header>
+    <form id="formulier" autocomplete="off" novalidate>
+      <label for="soort">Soort</label>
+      <select id="soort">
+        <option value="img">Afbeelding uit je galerij</option>
+        <option value="ean">Barcode van 13 cijfers</option>
+      </select>
+
+      <div id="afbeeldingveld">
+        <label for="bestand">Afbeelding</label>
+        <input id="bestand" type="file" accept="image/*">
+        <div id="uitsnede" hidden>
+          <p id="uitsnedetip" class="klein" role="status"></p>
+          <canvas id="voorbeeld" role="img" aria-label="Voorbeeld van de gekozen afbeelding"></canvas>
+          <button type="button" id="heleafbeelding" hidden>Hele afbeelding gebruiken</button>
+        </div>
+      </div>
+
+      <div id="inhoudveld">
+        <label for="inhoud">Cijfers onder de barcode</label>
+        <input id="inhoud" inputmode="numeric" maxlength="20">
+      </div>
+
+      <label for="naam">Naam</label>
+      <input id="naam" maxlength="40" placeholder="Bijvoorbeeld Sportpoortje">
+
+      <p id="fout" role="alert"></p>
+      <div class="knoppen">
+        <button type="button" id="verwijderen">Verwijderen</button>
+        <button id="bewaren" class="hoofd">Bewaren</button>
+      </div>
+      <p class="klein">Je codes blijven alleen op dit toestel staan. Bewaar het origineel als reserve.</p>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
