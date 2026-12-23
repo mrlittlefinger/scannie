@@ -128,7 +128,20 @@ form input, form select {
   border-radius: 14px;
   background: var(--zacht);
 }
-form input[type=file] { padding: 11px 14px; font-size: 14px; }
+form input[type=file] { padding: 0; border-radius: 14px; background: none; color: var(--gedempt); font-size: 14px; }
+form input[type=file]::file-selector-button {
+  height: 48px;
+  margin: 0 12px 0 0;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--zacht);
+  color: var(--tekst);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
 #uitsnede { margin-top: 10px; }
 #voorbeeld { display: block; max-width: 100%; max-height: 42vh; margin: 8px auto; border-radius: 6px; touch-action: none; cursor: crosshair; }
 #fout { min-height: 28px; margin-top: 8px; color: var(--rood); font-weight: 600; }

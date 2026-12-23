@@ -1,0 +1,19 @@
+# Afspraken voor Scannie
+
+## Stijl
+
+Houd de CSS en de vormgeving zo veel mogelijk gelijk. Iets nieuws moet eruitzien alsof het er altijd al bij hoorde.
+
+- Hergebruik eerst wat er al in `style.css` staat, zoals `.hoofd`, `.rond`, `.tekst`, `.klein`, `.tip` en `.knoppen`. Maak pas een nieuwe stijl als niets past.
+- Gebruik de kleuren uit `:root` in `style.css`, zoals `var(--zacht)` en `var(--blauw)`. Voeg geen nieuwe losse kleuren toe.
+- Houd het lettertype, de ronde hoeken (14px voor knoppen en velden) en de knophoogte (minstens 44px) gelijk.
+- Geef ook standaardonderdelen van de browser de stijl van de app, zoals de knop om een bestand te kiezen.
+- Codes staan altijd op een witte achtergrond, ook in de donkere modus. Anders kunnen scanners ze niet lezen.
+- Zet alle vormgeving in `style.css`. Stijlen in de HTML en externe lettertypen worden geblokkeerd door de beveiligingsregel in `index.html`.
+- Verander de bestaande stijl alleen als daarom wordt gevraagd.
+
+Bekijk een wijziging altijd op telefoonbreedte, in de lichte en de donkere modus.
+
+## Overig
+
+Lees ook "Veiligheid" en "Bij wijzigingen" in `README.md`.

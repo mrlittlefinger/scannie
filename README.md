@@ -19,6 +19,7 @@ Een kleine web-app die barcodes en QR-codes op je eigen telefoon bewaart en groo
 | `sw.js` | Zorgt dat de app zonder internet werkt en zichzelf bijwerkt |
 | `manifest.webmanifest` | Naam en icoon op het beginscherm |
 | `icon-192.png`, `icon-512.png` | Het icoon |
+| `CLAUDE.md` | Afspraken voor wijzigingen, vooral over de stijl |
 
 ## Veiligheid
 
