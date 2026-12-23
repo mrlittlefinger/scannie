@@ -80,7 +80,11 @@ main { max-width: 520px; margin: auto; padding: 24px 18px 96px; }
 .plaatje { height: 104px; padding: 10px; border-radius: 14px; background: #fff; pointer-events: none; }
 .plaatje svg, .plaatje img { display: block; width: 100%; height: 100%; object-fit: contain; }
 #sleeptip { margin-top: 14px; text-align: center; }
-footer { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 24px; }
+details { margin-top: 14px; }
+summary { display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; min-height: 44px; margin: auto; padding: 0 16px; border-radius: 14px; list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+summary::-webkit-details-marker { display: none; }
+details[open] summary svg { transform: rotate(180deg); }
+.backupknoppen { display: flex; flex-wrap: wrap; justify-content: center; }
 
 #balk {
   position: fixed;

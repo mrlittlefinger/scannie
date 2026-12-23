@@ -29,11 +29,17 @@
     <div id="lijst"></div>
     <div id="plek" hidden></div>
     <p id="sleeptip" class="klein" hidden>Houd een code ingedrukt om hem te verslepen.</p>
-    <footer>
-      <button id="backup" class="tekst">Back-up maken</button>
-      <button id="terugzetten" class="tekst">Back-up terugzetten</button>
+    <details>
+      <summary class="klein">
+        Back-up
+        <svg width="12" height="12" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
+      <div class="backupknoppen">
+        <button id="backup" class="tekst">Back-up maken</button>
+        <button id="terugzetten" class="tekst">Back-up terugzetten</button>
+      </div>
       <input id="backupbestand" type="file" accept=".txt,text/plain" aria-label="Back-upbestand" hidden>
-    </footer>
+    </details>
   </main>
 
   <div id="balk" role="status" hidden>
