@@ -10,10 +10,10 @@
 
   // Dit staat vooraan, zodat het ook werkt als er verderop iets misgaat.
   // sw.js geeft een seintje als er een nieuwe versie klaarstaat. Staat er een code of formulier open,
-  // of kun je nog iets terugzetten, dan wacht het herladen tot je daarmee klaar bent.
+  // versleep je een kaart of kun je nog iets terugzetten, dan wacht het herladen tot je daarmee klaar bent.
   let nieuweVersie = false;
   const herlaadAlsHetKan = () => {
-    if (nieuweVersie && !document.querySelector('dialog[open]') && el('balk').hidden) location.reload();
+    if (nieuweVersie && !document.querySelector('dialog[open], .gesleept') && el('balk').hidden) location.reload();
   };
   navigator.serviceWorker?.addEventListener('message', e => {
     if (e.data !== 'bijgewerkt') return;
@@ -144,6 +144,7 @@
       const naam = document.createElement('b');
       const plaatje = document.createElement('span');
       kaart.className = `kaart ${c.kleur}`;
+      kaart.dataset.id = c.id;
       naam.textContent = c.name;
       plaatje.className = 'plaatje';
       plaatje.setAttribute('aria-hidden', 'true');
@@ -158,7 +159,69 @@
       el('lijst').append(leeg);
     }
     el('backup').hidden = !codes.length;
+    el('sleeptip').hidden = codes.length < 2;
   };
+
+  // ---------- Volgorde slepen ----------
+
+  // Even ingedrukt houden begint het slepen. Een korte tik opent de code en vegen blijft scrollen.
+  let druk = null;           // { kaart, vinger, y, greep, timer, sleept } zolang een kaart is ingedrukt
+  let netGesleept = false;   // de klik direct na het slepen telt niet mee
+
+  const volgVinger = () => {
+    if (!druk?.sleept) return;
+    const { kaart, y, greep } = druk;
+    if (!kaart.isConnected) { druk = null; return; }  // de lijst is in een ander tabblad veranderd
+    if (y < 80) scrollBy(0, -8);
+    if (y > innerHeight - 80) scrollBy(0, 8);
+    const boven = y + scrollY - greep;
+    const midden = k => k.offsetTop + k.offsetHeight / 2;
+    // De buren wisselen van plek. De kaart zelf blijft staan, anders laat de browser de vinger los.
+    while (kaart.previousElementSibling && boven < midden(kaart.previousElementSibling)) kaart.after(kaart.previousElementSibling);
+    while (kaart.nextElementSibling && boven + kaart.offsetHeight > midden(kaart.nextElementSibling)) kaart.before(kaart.nextElementSibling);
+    kaart.style.transform = `translateY(${boven - kaart.offsetTop}px) scale(1.03)`;
+    requestAnimationFrame(volgVinger);
+  };
+
+  const laatLos = bewaren => {
+    if (!druk) return;
+    clearTimeout(druk.timer);
+    const { sleept } = druk;
+    druk = null;
+    if (!sleept) return;
+    netGesleept = true;
+    setTimeout(() => { netGesleept = false; }, 100);
+    const volgorde = [...el('lijst').children].map(k => k.dataset.id);
+    const lijst = volgorde.map(id => codes.find(c => c.id === id));
+    if (!bewaren || !bewaar(lijst)) tekenLijst();
+    if (bewaren && codes !== lijst) meld('De volgorde kan niet worden bewaard. De opslag is vol of geblokkeerd.');
+    herlaadAlsHetKan();
+  };
+
+  el('lijst').onpointerdown = e => {
+    const kaart = e.target.closest('.kaart');
+    if (!kaart || !e.isPrimary || e.button !== 0 || codes.length < 2) return;
+    laatLos(false);
+    druk = { kaart, vinger: e.pointerId, y: e.clientY, sleept: false };
+    druk.timer = setTimeout(() => {
+      druk.sleept = true;
+      druk.greep = druk.y - kaart.getBoundingClientRect().top;
+      kaart.setPointerCapture(druk.vinger);
+      kaart.classList.add('gesleept');
+      navigator.vibrate?.(20);
+      volgVinger();
+    }, 400);
+  };
+  el('lijst').onpointermove = e => {
+    if (e.pointerId !== druk?.vinger) return;
+    if (druk.sleept) druk.y = e.clientY;
+    else if (Math.abs(e.clientY - druk.y) > 10) laatLos(false);
+  };
+  el('lijst').onpointerup = e => { if (e.pointerId === druk?.vinger) laatLos(true); };
+  el('lijst').onpointercancel = e => { if (e.pointerId === druk?.vinger) laatLos(false); };
+  el('lijst').oncontextmenu = e => { if (druk) e.preventDefault(); };
+  el('lijst').addEventListener('touchmove', e => { if (druk?.sleept) e.preventDefault(); }, { passive: false });
+  el('lijst').addEventListener('click', e => { if (netGesleept) e.stopPropagation(); }, true);
 
   // ---------- Code groot in beeld ----------
 
