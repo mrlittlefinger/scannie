@@ -168,10 +168,32 @@
   let druk = null;           // { kaart, vinger, y, greep, timer, sleept } zolang een kaart is ingedrukt
   let netGesleept = false;   // de klik direct na het slepen telt niet mee
 
+  // Laat een kaart naar zijn plek glijden, behalve als de telefoon op minder beweging staat.
+  const glij = (kaart, vanaf, schaal = 1) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    kaart.animate([{ transform: `translateY(${vanaf - kaart.offsetTop}px) scale(${schaal})` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+  };
+
+  // De buurkaart wisselt van plek. De gesleepte kaart zelf blijft staan, anders laat de browser de vinger los.
+  const wissel = (kaart, buur, kant) => {
+    const vanaf = buur.offsetTop;
+    kaart[kant](buur);
+    glij(buur, vanaf);
+  };
+
+  const toonPlek = kaart => {
+    const plek = el('plek');
+    plek.hidden = false;
+    plek.style.top = `${kaart.offsetTop}px`;
+    plek.style.left = `${kaart.offsetLeft}px`;
+    plek.style.width = `${kaart.offsetWidth}px`;
+    plek.style.height = `${kaart.offsetHeight}px`;
+  };
+
   const volgVinger = () => {
     if (!druk?.sleept) return;
     const { kaart, y, greep } = druk;
-    if (!kaart.isConnected) { druk = null; return; }  // de lijst is in een ander tabblad veranderd
+    if (!kaart.isConnected) { druk = null; el('plek').hidden = true; return; }  // de lijst is in een ander tabblad veranderd
     if (y < 80) scrollBy(0, -8);
     if (y > innerHeight - 80) scrollBy(0, 8);
     // De kaart blijft binnen de lijst, zodat hij niet over de tekst erboven of eronder schuift.
@@ -179,25 +201,29 @@
     const laagste = lijst.offsetTop + lijst.offsetHeight - kaart.offsetHeight;
     const boven = Math.min(laagste, Math.max(lijst.offsetTop, y + scrollY - greep));
     const midden = k => k.offsetTop + k.offsetHeight / 2;
-    // De buren wisselen van plek. De kaart zelf blijft staan, anders laat de browser de vinger los.
-    while (kaart.previousElementSibling && boven < midden(kaart.previousElementSibling)) kaart.after(kaart.previousElementSibling);
-    while (kaart.nextElementSibling && boven + kaart.offsetHeight > midden(kaart.nextElementSibling)) kaart.before(kaart.nextElementSibling);
+    while (kaart.previousElementSibling && boven < midden(kaart.previousElementSibling)) wissel(kaart, kaart.previousElementSibling, 'after');
+    while (kaart.nextElementSibling && boven + kaart.offsetHeight > midden(kaart.nextElementSibling)) wissel(kaart, kaart.nextElementSibling, 'before');
     kaart.style.transform = `translateY(${boven - kaart.offsetTop}px) scale(1.03)`;
+    druk.boven = boven;
+    toonPlek(kaart);
     requestAnimationFrame(volgVinger);
   };
 
   const laatLos = bewaren => {
     if (!druk) return;
     clearTimeout(druk.timer);
-    const { sleept } = druk;
+    const { sleept, kaart, boven } = druk;
     druk = null;
     if (!sleept) return;
+    el('plek').hidden = true;
     netGesleept = true;
     setTimeout(() => { netGesleept = false; }, 100);
     const volgorde = [...el('lijst').children].map(k => k.dataset.id);
     const lijst = volgorde.map(id => codes.find(c => c.id === id));
     if (!bewaren || !bewaar(lijst)) tekenLijst();
     if (bewaren && codes !== lijst) meld('De volgorde kan niet worden bewaard. De opslag is vol of geblokkeerd.');
+    const losgelaten = [...el('lijst').children].find(k => k.dataset.id === kaart.dataset.id);
+    if (losgelaten) glij(losgelaten, boven, 1.03);
     herlaadAlsHetKan();
   };
 
