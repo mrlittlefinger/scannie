@@ -1,4 +1,3 @@
-// scannie-versie: 2
 'use strict';
 {
   // Een code ziet er zo uit: { id, name, kind, val, kleur }

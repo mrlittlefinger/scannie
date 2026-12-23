@@ -31,7 +31,6 @@ Een kleine web-app die barcodes en QR-codes op je eigen telefoon bewaart en groo
 
 ## Bij wijzigingen
 
-- Verhoog bij elke wijziging het nummer achter `scannie-versie` bovenaan `index.html`, `style.css` en `app.js`. Het moet in alle drie **hetzelfde** zijn, anders wordt de update niet geïnstalleerd.
 - Een nieuw bestand? Voeg het ook toe aan de lijst in `sw.js`, anders werkt het niet zonder internet.
 - Verander de naam `scannie-codes` in `app.js` niet, anders vindt de app bestaande codes niet meer terug.
 - Test met verzonnen codes, ook in vliegtuigstand.

@@ -4,22 +4,14 @@
 
 const KOPIE = 'scannie-app';
 const BESTANDEN = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
-const MET_VERSIE = ['./', 'index.html', 'style.css', 'app.js'];
 
-const versieVan = tekst => Number(tekst?.match(/scannie-versie: (\d+)/)?.[1] ?? 0);
-
-// Alles of niets: pas als elk bestand binnen is en bij dezelfde versie hoort, wordt de oude kopie vervangen.
+// Alles of niets: pas als elk bestand binnen is, wordt de oude kopie vervangen.
 const ververs = async () => {
   const antwoorden = await Promise.all(BESTANDEN.map(b => fetch(b, { cache: 'no-cache' })));
   if (antwoorden.some(a => !a.ok || a.redirected)) throw new Error('Niet alle bestanden zijn opgehaald');
   const kopie = await caches.open(KOPIE);
   const nieuw = await Promise.all(antwoorden.map(a => a.clone().text()));
   const oud = await Promise.all(BESTANDEN.map(async b => (await kopie.match(b))?.text()));
-
-  // Vlak na een update kan de server nog even oude en nieuwe bestanden door elkaar geven.
-  const versies = MET_VERSIE.map(b => versieVan(nieuw[BESTANDEN.indexOf(b)]));
-  if (versies.some(v => v !== versies[0])) throw new Error('De bestanden horen niet bij dezelfde versie');
-  if (versies[0] < versieVan(oud[0])) throw new Error('Dit is een oudere versie');
   if (nieuw.every((tekst, i) => tekst === oud[i])) return;
 
   await Promise.all(BESTANDEN.map((b, i) => kopie.put(b, antwoorden[i])));
