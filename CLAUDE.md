@@ -14,6 +14,12 @@ Houd de CSS en de vormgeving zo veel mogelijk gelijk. Iets nieuws moet eruitzien
 
 Bekijk een wijziging altijd op telefoonbreedte, in de lichte en de donkere modus.
 
+## Techniek en veiligheid
+
+- Gebruik geen externe packages.
+- Houd de bestaande beveiliging in stand, zoals de beveiligingsregel (Content-Security-Policy) in `index.html`.
+- Stuur niets naar een server. Codes blijven op het toestel van de gebruiker.
+
 ## Overig
 
 Lees ook "Veiligheid" en "Bij wijzigingen" in `README.md`.
