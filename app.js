@@ -30,6 +30,8 @@
   // ---------- Instellingen ----------
 
   const OPSLAG = 'scannie-codes';
+  const GESLEEPT = 'scannie-gesleept';      // staat er zodra je een keer hebt gesleept
+  const LAATSTE_BACKUP = 'scannie-backup';  // de datum, zoals 2026-12-24
   const KLEUREN = ['roze', 'blauw', 'geel', 'groen'];  // dezelfde namen als in index.html en style.css
   const MAX_AFBEELDING = 1200;            // langste zijde in pixels
   const MAX_BACKUP = 20 * 1024 * 1024;    // 20 MB
@@ -86,6 +88,10 @@
       : 'Niet alle codes konden worden gelezen. Zet je back-up terug of voeg ze opnieuw toe.');
   };
 
+  // Voor kleine dingen die niet erg zijn om te vergeten.
+  const onthoud = (naam, waarde) => { try { localStorage.setItem(naam, waarde); } catch { /* dan niet */ } };
+  const herinner = naam => { try { return localStorage.getItem(naam); } catch { return null; } };
+
   // Bewaart de nieuwe lijst. Lukt dat niet, dan blijft de oude lijst staan.
   const bewaar = nieuweLijst => {
     try {
@@ -127,6 +133,7 @@
     const img = new Image();
     img.src = c.val;
     img.alt = 'Afbeelding van de code';
+    img.draggable = false;
     return img;
   };
 
@@ -159,7 +166,8 @@
       el('lijst').append(leeg);
     }
     el('backup').hidden = !codes.length;
-    el('sleeptip').hidden = codes.length < 2;
+    el('sleeptip').hidden = codes.length < 2 || herinner(GESLEEPT) !== null;
+    toonLaatsteBackup();
   };
 
   // ---------- Volgorde slepen ----------
@@ -220,6 +228,7 @@
     setTimeout(() => { netGesleept = false; }, 100);
     const volgorde = [...el('lijst').children].map(k => k.dataset.id);
     const lijst = volgorde.map(id => codes.find(c => c.id === id));
+    if (bewaren && lijst.some((c, i) => c !== codes[i])) onthoud(GESLEEPT, 'ja');
     if (!bewaren || !bewaar(lijst)) tekenLijst();
     if (bewaren && codes !== lijst) meld('De volgorde kan niet worden bewaard. De opslag is vol of geblokkeerd.');
     const losgelaten = [...el('lijst').children].find(k => k.dataset.id === kaart.dataset.id);
@@ -270,8 +279,38 @@
     el('codenaam').textContent = c.name;
     el('groot').replaceChildren(tekenCode(c));
     el('cijfers').textContent = c.kind === 'ean' ? c.val : '';
+    el('teller').textContent = codes.length > 1 ? `${codes.findIndex(k => k.id === c.id) + 1} van ${codes.length}` : '';
     if (!el('codescherm').open) el('codescherm').showModal();
     houdSchermAan();
+  };
+
+  // Vegen of de pijltjestoetsen: stap is 1 voor de volgende code en -1 voor de vorige.
+  const blader = stap => {
+    const plek = codes.findIndex(c => c.id === open.id);
+    const c = plek < 0 ? undefined : codes[plek + stap];
+    if (!c) return;
+    toonCode(c);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el('groot').animate([{ transform: `translateX(${stap * 60}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  };
+
+  let veeg = null;  // waar de vinger neerkwam
+  el('codescherm').onpointerdown = e => { veeg = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; };
+  el('codescherm').onpointercancel = () => { veeg = null; };
+  // Houd de browser zelf van de veeg af. Met touch-action in de CSS mist Chrome soms de tik die erna komt.
+  el('codescherm').addEventListener('touchmove', e => {
+    if (!veeg || e.touches.length > 1 || !e.cancelable) return;
+    if (Math.abs(e.touches[0].clientX - veeg.x) > Math.abs(e.touches[0].clientY - veeg.y)) e.preventDefault();
+  }, { passive: false });
+  el('codescherm').onpointerup = e => {
+    if (!veeg) return;
+    const [x, y] = [e.clientX - veeg.x, e.clientY - veeg.y];
+    veeg = null;
+    if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) blader(x < 0 ? 1 : -1);
+  };
+  el('codescherm').onkeydown = e => {
+    if (e.key === 'ArrowRight') blader(1);
+    if (e.key === 'ArrowLeft') blader(-1);
   };
 
   el('sluiten').onclick = () => el('codescherm').close();
@@ -508,13 +547,25 @@
 
   // ---------- Back-up ----------
 
+  const toonLaatsteBackup = () => {
+    const datum = new Date(`${herinner(LAATSTE_BACKUP)}T00:00`);
+    el('laatstebackup').hidden = !codes.length;
+    el('laatstebackup').textContent = isNaN(datum)
+      ? 'Nog geen back-up gemaakt.'
+      : `Laatste back-up: ${datum.toLocaleDateString('nl', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  };
+
   el('backup').onclick = async () => {
+    const nu = new Date();
+    const vandaag = [nu.getFullYear(), nu.getMonth() + 1, nu.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    const gelukt = () => { onthoud(LAATSTE_BACKUP, vandaag); toonLaatsteBackup(); };
     const tekst = JSON.stringify({ app: 'scannie', versie: 1, codes: codes.map(({ name, kind, val, kleur }) => ({ name, kind, val, kleur })) });
-    const bestand = new File([tekst], 'scannie-backup.txt', { type: 'text/plain' });
+    const bestand = new File([tekst], `scannie-backup-${vandaag}.txt`, { type: 'text/plain' });
     // Op een telefoon opent het deelmenu, op een computer wordt het bestand gedownload.
     if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [bestand] })) {
       try {
         await navigator.share({ files: [bestand] });
+        gelukt();
         return;
       } catch (e) {
         if (e.name === 'AbortError') return;
@@ -524,6 +575,7 @@
     link.href = URL.createObjectURL(bestand);
     link.download = bestand.name;
     link.click();
+    gelukt();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     meld('Back-up gemaakt. Bewaar het bestand op een veilige plek, want iedereen kan de codes erin lezen.');
   };

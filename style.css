@@ -80,6 +80,7 @@ main { max-width: 520px; margin: auto; padding: 24px 18px 96px; }
 .plaatje { height: 104px; padding: 10px; border-radius: 14px; background: #fff; pointer-events: none; }
 .plaatje svg, .plaatje img { display: block; width: 100%; height: 100%; object-fit: contain; }
 #sleeptip { margin-top: 14px; text-align: center; }
+#laatstebackup { text-align: center; }
 details { margin-top: 14px; }
 summary { display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; min-height: 44px; margin: auto; padding: 0 16px; border-radius: 14px; list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 summary::-webkit-details-marker { display: none; }
@@ -116,12 +117,15 @@ dialog {
 dialog[open] { animation: omhoog .2s ease-out; }
 @keyframes omhoog { from { transform: translateY(24px); opacity: 0; } }
 
+#codescherm { overflow-x: hidden; }
 #codescherm[open] { display: flex; flex-direction: column; gap: 16px; }
 #codescherm header { margin: 0; }
 /* Wit met een ruime rand, anders kunnen scanners de code niet lezen */
 #groot { flex: 1; min-height: 180px; padding: 16px; border-radius: 24px; background: #fff; }
 #groot svg, #groot img { display: block; width: 100%; height: 100%; object-fit: contain; }
 #cijfers { font-size: 18px; text-align: center; }
+#teller { text-align: center; }
+#cijfers:empty, #teller:empty { display: none; }
 
 /* Het formulier */
 form label { display: block; margin: 14px 0 4px; font-weight: 600; }
